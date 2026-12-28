@@ -48,8 +48,40 @@ def all_spots(chart, size):
 # The (row, seat) of the leftmost seat of the best spot, or None.
 # The README has the space rule, the distance rule and the tie rules.
 def best_spot(chart, size):
-    return None
+    spots = all_spots(chart, size)
 
+    best = None
+    best_distance = None
+
+    middle_row = (len(chart) + 1) / 2
+    middle_seat = (len(chart[0]) + 1) / 2
+
+    for spot in spots:
+        row = spot[0][0]
+        first_seat = spot[0][1]
+        last_seat = spot[-1][1]
+
+        if first_seat > 1:
+            if chart[row - 1][first_seat - 2] != "O":
+                continue
+
+        if last_seat < len(chart[row - 1]):
+            if chart[row - 1][last_seat] != "O":
+                continue
+
+        group_middle = (first_seat + last_seat) / 2
+
+        distance = abs(row - middle_row) + abs(group_middle - middle_seat)
+
+        if best is None or distance < best_distance:
+            best = (row, first_seat)
+            best_distance = distance
+
+        elif distance == best_distance:
+            if row > best[0] or (row == best[0] and first_seat < best[1]):
+                best = (row, first_seat)
+
+    return best
 
 # -------- Level 4 --------
 # Run a night of bookings and cancellations.
