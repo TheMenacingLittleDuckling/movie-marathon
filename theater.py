@@ -166,7 +166,121 @@ def run_night(chart, events):
 # -------- Level 5 --------
 # One spot per show for a group that stays all night, with the fewest moves.
 def marathon_plan(shows, size):
-    return None
+    if len(shows) == 0:
+        return []
+
+    all_options = []
+    all_distances = []
+
+    for show in shows:
+        chart = show[1]
+        spots = all_spots(chart, size)
+
+        valid_spots = []
+        distances = []
+
+        middle_row = (len(chart) + 1) / 2
+        middle_seat = (len(chart[0]) + 1) / 2
+
+        for spot in spots:
+            row = spot[0][0]
+            first_seat = spot[0][1]
+            last_seat = spot[-1][1]
+
+            if first_seat > 1:
+                if chart[row - 1][first_seat - 2] != "O":
+                    continue
+
+            if last_seat < len(chart[row-1]):
+                if chart[row - 1][last_seat] != "O":
+                    continue
+
+            group_middle = (first_seat + last_seat) / 2
+
+            distance = abs(row - middle_row) + abs(group_middle - middle_seat)
+
+            valid_spots.append((row, first_seat))
+            distances.append(distance)
+
+        if len(valid_spots) == 0:
+            return None
+
+        all_options.append(valid_spots)
+        all_distances.append(distances)
+
+    plans = []
+
+    for i in range(len(all_options[0])):
+        plans.append([
+            [all_options[0][i]],
+            0,
+            all_distances[0][i]
+        ])
+
+    for show_index in range(1, len(shows)):
+        new_plans = []
+
+        for i in range(len(all_options[show_index])):
+            spot = all_options[show_index][i]
+
+            best_plan = None
+            best_moves = None
+            best_distance = None
+
+            for old_plan in plans:
+                path = old_plan[0]
+                moves = old_plan[1]
+                distance = old_plan[2]
+
+                if path[-1] != spot:
+                    moves += 1
+
+                distance = distance + all_distances[show_index][i]
+
+                if best_plan == None:
+                    best_plan = path + [spot]
+                    best_moves = moves
+                    best_distance = distance
+
+                elif moves < best_moves:
+                    best_plan = path + [spot]
+                    best_moves = moves
+                    best_distance = distance
+
+                elif moves == best_moves and distance < best_distance:
+                    best_plan = path + [spot]
+                    best_moves = moves
+                    best_distance = distance
+
+            new_plans.append([
+                best_plan,
+                best_moves,
+                best_distance
+            ])
+
+        plans = new_plans
+
+    best_plan = None
+    best_moves = None
+    best_distance = None
+
+    for plan in plans:
+        if best_plan == None:
+            best_plan = plan[0]
+            best_moves = plan[1]
+            best_distance = plan[2]
+
+        elif plan[1] < best_moves:
+            best_plan = plan[0]
+            best_moves = plan[1]
+            best_distance = plan[2]
+
+        elif plan[1] == best_moves and plan[2] < best_distance:
+            best_plan = plan[0]
+            best_moves = plan[1]
+            best_distance = plan[2]
+
+    return best_plan
 
 
 if __name__ == "__main__":
