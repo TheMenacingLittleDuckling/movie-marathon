@@ -87,9 +87,82 @@ def best_spot(chart, size):
 # Run a night of bookings and cancellations.
 # Returns (final_chart, seated, waitlist).
 def run_night(chart, events):
-    return None
+    new_chart = []
 
+    for row in chart:
+        new_chart.append(list(row))
 
+    seated = {}
+    waitlist = []
+    group_sizes = {}
+
+    for event in events:
+        action = event[0]
+        name = event[1]
+
+        if action == "book":
+            size = event[2]
+            group_sizes[name] = size
+
+            spot = best_spot(
+                ["".join(row) for row in new_chart], size
+            )
+
+            if spot == None:
+                waitlist.append(name)
+            else:
+                row = spot[0] - 1
+                seat = spot[1] - 1
+
+                seated[name] = spot
+
+                for i in range(size):
+                    new_chart[row][seat + i] = "X"
+        elif action == "cancel":
+            if name in seated:
+                spot = seated[name]
+                row = spot[0] - 1
+                seat = spot[1] - 1
+                size = group_sizes[name]
+
+                for i in range(size):
+                    new_chart[row][seat + i] = "O"
+
+                del seated[name]
+                del group_sizes[name]
+
+            elif name in waitlist:
+                waitlist.remove(name)
+                del group_sizes[name]
+
+            remaining = []
+
+            for waiting_name in waitlist:
+                size = group_sizes[waiting_name]
+
+                spot = best_spot(
+                    ["".join(row) for row in new_chart], size
+                )
+
+                if spot == None:
+                    remaining.append(waiting_name)
+                else:
+                    row = spot[0] - 1
+                    seat = spot[1] - 1
+
+                    seated[waiting_name] = spot
+
+                    for i in range(size):
+                        new_chart[row][seat + i] = "X"
+
+            waitlist = remaining
+
+    final_chart = []
+
+    for row in new_chart:
+        final_chart.append("".join(row))
+
+    return final_chart, seated, waitlist
 # -------- Level 5 --------
 # One spot per show for a group that stays all night, with the fewest moves.
 def marathon_plan(shows, size):
